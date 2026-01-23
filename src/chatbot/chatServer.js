@@ -6,7 +6,10 @@ const userContext = {};
 function initChat(server) {
   const io = new Server(server, {
     cors: {
-      origin: "http://localhost:3000",
+      origin: [
+        "http://localhost:3000",                  // local FE
+        "https://phamtuecaulong.vercel.app"        // 🔴 FE deploy (Vercel)
+      ],
       methods: ["GET", "POST"],
       credentials: true
     }
@@ -30,7 +33,7 @@ function initChat(server) {
       let msg = data.text.toLowerCase();
       let reply = "Xin lỗi, tôi chưa hiểu ý bạn 😅";
 
-      // --- Kiểm tra ngữ cảnh trước ---
+      // ---- xử lý ngữ cảnh ----
       if (userContext[socket.id].step === "choosing_racket") {
         if (msg.includes("nhẹ")) {
           reply = "✨ Với vợt nhẹ, mình gợi ý dòng Yonex Nanoflare – dễ điều khiển và phù hợp người mới.";
@@ -41,19 +44,17 @@ function initChat(server) {
         } else {
           reply = "Bạn muốn loại vợt nhẹ, cân bằng hay thiên công?";
         }
-        // Sau khi tư vấn, reset trạng thái
         userContext[socket.id].step = null;
       }
-      // --- Rule bình thường ---
       else if (msg.includes("chào")) {
         reply = "Chào bạn 👋 Rất vui được hỗ trợ!";
-      } 
+      }
       else if (msg.includes("tư vấn")) {
-        reply = "🏸 Shop hiện có nhiều loại vợt cầu lông. Bạn quan tâm loại vợt nhẹ, cân bằng hay thiên công?";
-        userContext[socket.id].step = "choosing_racket"; // bật trạng thái chọn vợt
+        reply = "🏸 Shop có nhiều loại vợt. Bạn thích vợt nhẹ, cân bằng hay thiên công?";
+        userContext[socket.id].step = "choosing_racket";
       }
       else if (msg.includes("thanh toán")) {
-        reply = "💳 Bạn có thể thanh toán qua: \n- Chuyển khoản ngân hàng \n- Thanh toán khi nhận hàng (COD) \n- Ví điện tử VNPay.";
+        reply = "💳 Bạn có thể thanh toán qua: COD, chuyển khoản ngân hàng hoặc VNPay.";
       }
       else if (msg.includes("tạm biệt")) {
         reply = "Tạm biệt nhé 👋 Hẹn gặp lại!";
@@ -62,16 +63,16 @@ function initChat(server) {
         reply = "Bạn vừa nói: " + data.text;
       }
 
-      // Gửi lại tin nhắn khách vừa gửi
-      io.emit("receive_message", data);
+      // Gửi tin nhắn khách
+      socket.emit("receive_message", data);
 
       // Bot trả lời
-      io.emit("receive_message", { sender: "Bot", text: reply });
+      socket.emit("receive_message", { sender: "Bot", text: reply });
     });
 
     socket.on("disconnect", () => {
       console.log("❌ Client disconnected:", socket.id);
-      delete userContext[socket.id]; // xóa context khi user out
+      delete userContext[socket.id];
     });
   });
 }
